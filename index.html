@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Caça-palavras da Vitorinha</title>
+<title>Caça-palavras</title>
 <meta name="claude:search" content="Jogo de caça-palavras para celular, em português, com cinco fases temáticas. A pessoa arrasta o dedo sobre as letras para marcar as palavras.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -14,50 +14,60 @@ nav{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;border:2px solid var
 button.sel{background:var(--ink);color:var(--bg)}
 #grid{display:grid;grid-template-columns:repeat(11,1fr);background:var(--card);border-radius:14px;padding:6px;margin:12px 0;touch-action:none;user-select:none;-webkit-user-select:none}
 #grid div{aspect-ratio:1;display:grid;place-items:center;font-weight:600;font-size:min(5vw,1.25rem);border-radius:50%}
-#grid div.found{background:#8fbf3f;color:#10231b}#grid div.pick{background:var(--acc);color:var(--on)}
+#grid{position:relative}#grid div{position:relative}#grid svg{position:absolute;left:6px;top:6px;width:calc(100% - 12px);height:calc(100% - 12px);pointer-events:none}line{stroke-width:.78;stroke-linecap:round;opacity:.5}#grid div.hint{box-shadow:inset 0 0 0 3px var(--acc)}#bar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-weight:600}
 ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0}
 li.ok{text-decoration:line-through;opacity:.5}
 #win{margin:12px 0;padding:14px;border-radius:14px;background:var(--acc);color:var(--on);text-align:center}#win button{color:var(--on);border-color:var(--on);margin-top:8px}
 </style></head><body><main>
 <h1>Caça-palavras da Vitorinha</h1><nav id="nav"></nav>
-<div id="grid"></div><div id="win" hidden></div><ul id="list"></ul>
+<div id="bar"><span id="time"></span><span id="score"></span><button id="hint">Dica (-50)</button></div><p style="margin:8px 0 0"><button id="hard">Modo difícil: não</button> <small id="best"></small></p><div id="grid"></div><div id="win" hidden></div><ul id="list"></ul>
 <p><button id="new">Embaralhar de novo</button></p>
 <p><label for="fb">Sugestões pro jogo</label></p>
 <textarea id="fb" rows="3" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink)"></textarea>
 <p><button id="send">Salvar sugestão</button></p>
 <ul id="notes" style="grid-template-columns:1fr"></ul>
 </main><script>
-const T={"Medicina":"CORACAO NEURONIO ANATOMIA PLANTAO DIAGNOSTICO ARTERIA FEMUR PULMAO",
-"Livros":"ROMANCE CAPITULO ENREDO ESTANTE AUTORA POESIA MARCADOR LEITURA",
-"Disney e Pixar":"SIMBA ELSA MOANA NEMO WOODY BUZZ REMY STITCH",
-"Grinch":"GRINCH QUEMLANDIA CINDY MAX NATAL PRESENTE VERDE RENA",
-"Simpsons e Family Guy":"HOMER MARGE BART LISA MAGGIE PETER STEWIE BRIAN",
-"Harry Potter":"HARRY HERMIONE RONY HOGWARTS SNAPE DOBBY EDWIGES QUADRIBOL",
-"Casas e magia":"GRIFINORIA SONSERINA CORVINAL LUFALUFA VARINHA FEITICO POCAO CORUJA",
-"Anatomia":"FIGADO CEREBRO ESTOMAGO TIBIA CLAVICULA PANCREAS TRAQUEIA RETINA",
-"Hospital":"JALECO SERINGA CONSULTA CIRURGIA RECEITA PACIENTE VACINA EXAME",
-"Gêneros literários":"FANTASIA SUSPENSE TERROR DRAMA AVENTURA BIOGRAFIA CRONICA FICCAO",
-"Princesas":"ARIEL BELA CINDERELA TIANA JASMINE MULAN RAPUNZEL AURORA",
-"Mais Pixar":"SULLEY MIKE DORY MARLIN JESSIE MIGUEL MERIDA WALLE",
-"Outras animações":"SHREK FIONA BURRO FUTURAMA BENDER GARFIELD SNOOPY SCOOBY"};
-const N=11,$=id=>document.getElementById(id),names=Object.keys(T);
+const T={"Medicina":"CORACAO NEURONIO ANATOMIA PLANTAO DIAGNOSTICO ARTERIA FEMUR PULMAO ENFERMEIRO SINTOMA",
+"Livros":"ROMANCE CAPITULO ENREDO ESTANTE AUTORA POESIA MARCADOR LEITURA PERSONAGEM PREFACIO",
+"Disney e Pixar":"SIMBA ELSA MOANA NEMO WOODY BUZZ REMY STITCH ALADDIN DUMBO",
+"Grinch":"GRINCH QUEMLANDIA CINDY MAX NATAL PRESENTE VERDE RENA TRENO GUIRLANDA",
+"Simpsons e Family Guy":"HOMER MARGE BART LISA MAGGIE PETER STEWIE BRIAN FLANDERS LOIS",
+"Harry Potter":"HARRY HERMIONE RONY HOGWARTS SNAPE DOBBY EDWIGES QUADRIBOL HAGRID DUMBLEDORE",
+"Casas e magia":"GRIFINORIA SONSERINA CORVINAL LUFALUFA VARINHA FEITICO POCAO CORUJA VASSOURA CALDEIRAO",
+"Anatomia":"FIGADO CEREBRO ESTOMAGO TIBIA CLAVICULA PANCREAS TRAQUEIA RETINA CRANIO ESOFAGO",
+"Hospital":"JALECO SERINGA CONSULTA CIRURGIA RECEITA PACIENTE VACINA EXAME AMBULANCIA CURATIVO",
+"Gêneros literários":"FANTASIA SUSPENSE TERROR DRAMA AVENTURA BIOGRAFIA CRONICA FICCAO MISTERIO FABULA",
+"Princesas":"ARIEL BELA CINDERELA TIANA JASMINE MULAN RAPUNZEL AURORA POCAHONTAS BRANCA",
+"Mais Pixar":"SULLEY MIKE DORY MARLIN JESSIE MIGUEL MERIDA WALLE NIGEL HECTOR",
+"Outras animações":"SHREK FIONA BURRO FUTURAMA BENDER GARFIELD SNOOPY SCOOBY PLUTO ODIE",
+"Natal":"PINHEIRO PRESEPIO PANETONE RABANADA ESTRELA SINO RENAS CHAMINE TRENO CEIA",
+"Especialidades":"PEDIATRIA CARDIOLOGIA NEUROLOGIA ORTOPEDIA OBSTETRICIA GERIATRIA PSIQUIATRIA UROLOGIA ONCOLOGIA CIRURGIA",
+"Ossos e músculos":"UMERO RADIO ULNA FIBULA PATELA ESCAPULA ESTERNO BICEPS TRICEPS DELTOIDE",
+"Autores":"MACHADO CLARICE AUSTEN TOLKIEN ROWLING AGATHA ORWELL CECILIA AMADO SARAMAGO",
+"Vilões":"SCAR URSULA MALEVOLA JAFAR GASTON HADES CRUELLA VOLDEMORT MALFOY BELLATRIX",
+"Bichos da magia":"EDWIGES FAWKES NAGINI BICUCO ARAGOGUE PEREBAS HIPOGRIFO BASILISCO DRAGAO TESTRALIO"};
+let N=11,hard=false,sec=0,score=0,over=false;const COL="#ffe600 #ff5fa8 #4ddb5a #35c8ff #ff9a1f #b57bff #00e0c0 #ff6b6b".split(" "),$=id=>document.getElementById(id),names=Object.keys(T);
 let done={};try{done=JSON.parse(localStorage.getItem('cp')||'{}')}catch(e){}
 let theme=names[0],g,words,found,cells,start=null,path=[];
 const rnd=n=>Math.floor(Math.random()*n);
 function make(){
- for(;;){g=Array(N*N).fill('');
+ N=hard?12:11;const D=[[1,0],[0,1],[1,1],[1,-1]];if(hard)D.push([-1,0],[0,-1],[-1,-1],[-1,1]);
+ for(;;){g=Array(N*N).fill('');const ends=new Set,axis={};
   if([...words].sort((a,b)=>b.length-a.length).every(w=>{
-   for(let t=0;t<200;t++){const[dx,dy]=[[1,0],[0,1],[1,1],[1,-1]][rnd(4)],x=rnd(N),y=rnd(N),ex=x+dx*(w.length-1),ey=y+dy*(w.length-1);
-    if(ex>=N||ey>=N||ey<0)continue;
-    const p=[...w].map((c,i)=>(y+dy*i)*N+x+dx*i);
-    if(p.every((k,i)=>!g[k]||g[k]==w[i])){p.forEach((k,i)=>g[k]=w[i]);return true}}
+   for(let t=0;t<300;t++){const[dx,dy]=D[rnd(D.length)],x=rnd(N),y=rnd(N),ex=x+dx*(w.length-1),ey=y+dy*(w.length-1);
+    if(ex<0||ex>=N||ey<0||ey>=N)continue;
+    const p=[...w].map((c,i)=>(y+dy*i)*N+x+dx*i),a=dx==0?'v':dy==0?'h':dx==dy?'d':'u',last=w.length-1;
+    // cruzamento só pelo meio das duas palavras e em direções diferentes
+    if(p.every((k,i)=>!g[k]||(g[k]==w[i]&&i>0&&i<last&&!ends.has(k)&&axis[k]!=a))){
+     p.forEach((k,i)=>{g[k]=w[i];axis[k]=a});ends.add(p[0]);ends.add(p[last]);return true}}
    return false}))break}
  g=g.map(c=>c||'ABCDEFGHIJLMNOPRSTUV'[rnd(20)]);
 }
 function load(n){
  theme=n;words=T[n].split(' ');found=new Set;start=null;make();
  $('nav').innerHTML='';names.forEach(m=>{const b=document.createElement('button');b.textContent=(done[m]?'✓ ':'')+m;if(m==n)b.className='sel';b.onclick=()=>load(m);$('nav').append(b)});
- $('grid').innerHTML='';cells=g.map((c,i)=>{const d=document.createElement('div');d.textContent=c;d.dataset.i=i;$('grid').append(d);return d});
+ sec=0;score=0;over=false;hud();
+ $('grid').style.gridTemplateColumns=`repeat(${N},1fr)`;$('grid').innerHTML=`<svg viewBox="0 0 ${N} ${N}"></svg>`;cells=g.map((c,i)=>{const d=document.createElement('div');d.textContent=c;d.dataset.i=i;$('grid').append(d);return d});
  $('list').innerHTML=words.map(w=>`<li id="w${w}">${w}</li>`).join('');$('win').hidden=true;
 }
 const at=e=>{const i=document.elementFromPoint(e.clientX,e.clientY)?.dataset.i;return i===undefined?null:+i};
@@ -71,17 +81,29 @@ $('grid').onpointercancel=()=>{start=null;paint([])};
 $('grid').onpointerup=()=>{
  if(start===null||path.length<2)return;
  const s=path.map(i=>g[i]).join(''),r=[...s].reverse().join(''),w=words.find(w=>w==s||w==r);
- if(w){found.add(w);path.forEach(i=>cells[i].classList.add('found'));$('w'+w).className='ok'}
+ if(w){found.add(w);mark(path);score+=100*(hard?2:1);path.forEach(i=>cells[i].classList.remove('hint'));hud();$('w'+w).className='ok'}
  start=null;paint([]);
  if(w&&found.size==words.length)win();
 };
 function win(){
+ over=true;const bonus=Math.max(0,300-sec)*3*(hard?2:1);score+=bonus;hud();
+ const k=theme+(hard?'+':'');if(score>(rec[k]||0)){rec[k]=score;try{localStorage.setItem('cpr',JSON.stringify(rec))}catch(e){}}hud();
  done[theme]=1;try{localStorage.setItem('cp',JSON.stringify(done))}catch(e){}
  const next=names.find(n=>!done[n]),box=$('win');
- box.hidden=false;box.textContent=next?'Fase completa! Você arrasou.':'Você venceu todas as fases! ❤️';
+ box.hidden=false;box.textContent=(next?'Fase completa! Você arrasou.':'Você venceu todas as fases! ❤️')+` ${score} pontos (bônus de tempo: ${bonus}).`;
  if(next){const b=document.createElement('button');b.textContent='Jogar '+next;b.onclick=()=>load(next);box.append(document.createElement('br'),b)}
  box.scrollIntoView({block:'nearest'});
 }
+let rec={};try{rec=JSON.parse(localStorage.getItem('cpr')||'{}')}catch(e){}
+function hud(){$('time').textContent='⏱ '+(sec/60|0)+':'+String(sec%60).padStart(2,'0');$('score').textContent='★ '+score;const b=rec[theme+(hard?'+':'')];$('best').textContent=b?'Recorde: '+b:''}
+function mark(p){const l=document.createElementNS('http://www.w3.org/2000/svg','line'),a=p[0],b=p[p.length-1];
+ [['x1',a%N+.5],['y1',(a/N|0)+.5],['x2',b%N+.5],['y2',(b/N|0)+.5],['stroke',COL[(found.size-1)%COL.length]]].forEach(([k,v])=>l.setAttribute(k,v));$('grid').querySelector('svg').append(l)}
+setInterval(()=>{if(!over&&!document.hidden){sec++;hud()}},1000);
+$('hard').onclick=()=>{hard=!hard;$('hard').textContent='Modo difícil: '+(hard?'sim':'não');$('hard').className=hard?'sel':'';load(theme)};
+$('hint').onclick=()=>{if(over||cells.some(c=>c.classList.contains('hint')))return;
+ const left=words.filter(w=>!found.has(w)),w=left[rnd(left.length)];
+ for(let i=0;i<N*N;i++)for(const dx of[-1,0,1])for(const dy of[-1,0,1]){if(!dx&&!dy)continue;
+  if([...w].every((c,k)=>{const x=i%N+dx*k,y=(i/N|0)+dy*k;return x>=0&&x<N&&y>=0&&y<N&&g[y*N+x]==c})){cells[i].classList.add('hint');score=Math.max(0,score-50);hud();return}}};
 $('new').onclick=()=>load(theme);
 load(theme);
 let notes=[];try{notes=JSON.parse(localStorage.getItem('cpn')||'[]')}catch(e){}
